@@ -177,6 +177,10 @@ class PianoSynth : NoteSink {
         val b = 0.00008 * 2.0.pow(abs(pitch - 55) / 14.0)
         val tau0 = (14.0 * 2.0.pow(-(pitch - 21) / 24.0)).coerceIn(0.9, 14.0)
         val brightness = 0.55 - 0.40 * vel
+        // Graves: el altavoz del móvil apenas reproduce por debajo de ~150 Hz, así que se aligera
+        // el fundamental y se refuerzan los armónicos 2-8 (el oído reconstruye el tono) y se
+        // añaden más parciales, como en un piano real.
+        val low = ((60 - pitch) / 39.0).coerceIn(0.0, 1.0)
 
         v.n = 0
         fun addPartial(freq: Double, a: Double, tau: Double) {
@@ -194,11 +198,15 @@ class PianoSynth : NoteSink {
         }
 
         var k = 1
-        while (k <= 14 && v.n < MAX_PARTIALS) {
+        val kMax = 14 + (low * 14).toInt()
+        while (k <= kMax && v.n < MAX_PARTIALS) {
             val fk = k * f0 * sqrt(1.0 + b * k * k)
             // Posición de golpe del martillo ~1/8 de la cuerda.
             val strike = 0.35 + 0.65 * abs(sin(PI * k / 8.0 + 0.3))
-            val a = strike * k.toDouble().pow(-1.15) * exp(-(k - 1) * brightness * 0.55)
+            var a = strike * k.toDouble().pow(-(1.15 - 0.65 * low)) *
+                exp(-(k - 1) * brightness * 0.55 * (1.0 - 0.75 * low))
+            if (k == 1) a *= 1.0 - 0.6 * low
+            else if (k <= 12) a *= 1.0 + low * (0.8 + 0.1 * k)
             val tau = tau0 / (1.0 + 0.7 * (k - 1))
             addPartial(fk, a, tau)
             // Cuerda desafinada (varias cuerdas por nota en el piano real): batido suave.
@@ -206,7 +214,7 @@ class PianoSynth : NoteSink {
             k++
         }
 
-        val level = 0.16 * vel.pow(1.25)
+        val level = 0.16 * vel.pow(1.25) * (1.0 + 0.8 * low)
         for (i in 0 until v.n) v.amp[i] *= level
 
         v.fast = 1.0
@@ -216,8 +224,8 @@ class PianoSynth : NoteSink {
         v.noiseEnv = 1.0
         v.noiseDec = exp(-1.0 / (0.007 * SAMPLE_RATE))
         v.noiseLp = 0.0
-        v.noiseCoef = (0.15 + 0.5 * (pitch - 21) / 87.0).coerceIn(0.1, 0.8)
-        v.noiseGain = 0.05 * vel
+        v.noiseCoef = (0.15 + 0.5 * (pitch - 21) / 87.0 + 0.2 * low).coerceIn(0.1, 0.8)
+        v.noiseGain = 0.05 * vel * (1.0 + 1.5 * low)
         val pan = ((pitch - 60) / 60.0).coerceIn(-1.0, 1.0) * 0.35
         v.gainL = sqrt(0.5 * (1.0 - pan))
         v.gainR = sqrt(0.5 * (1.0 + pan))
@@ -266,7 +274,7 @@ class PianoSynth : NoteSink {
     companion object {
         const val SAMPLE_RATE = 44100
         private const val MAX_VOICES = 32
-        private const val MAX_PARTIALS = 20
+        private const val MAX_PARTIALS = 28
         private const val ATTACK_SAMPLES = 90L
     }
 }
