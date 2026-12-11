@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.javier.pianotutor.audio.NoteSink
+import com.javier.pianotutor.midi.Fingering
 import com.javier.pianotutor.midi.Note
 import com.javier.pianotutor.midi.Song
 
@@ -75,6 +76,21 @@ class PlayerState(val song: Song) {
     fun isRightHand(n: Note): Boolean {
         refreshHands()
         return if (splitByPitch) n.pitch >= 60 else n.partId in rightParts
+    }
+
+    /** Mostrar el número de dedo sobre cada nota. */
+    var showFingers by mutableStateOf(true)
+
+    private var fingerKey: Set<Int>? = null
+    private var fingers = IntArray(0)
+
+    /** Dedo (1..5, 1 = pulgar) de la nota número [noteIndex] de la canción; 0 = sin dedo. */
+    fun fingerOf(noteIndex: Int): Int {
+        if (fingerKey !== selectedParts || fingers.size != song.notes.size) {
+            fingerKey = selectedParts
+            fingers = Fingering.compute(song.notes, selectedParts, ::isRightHand)
+        }
+        return fingers[noteIndex]
     }
 
     fun isMuted(n: Note): Boolean = if (isRightHand(n)) muteRight else muteLeft

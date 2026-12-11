@@ -10,7 +10,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -27,6 +31,9 @@ val PartColors = listOf(
 )
 
 fun partColor(partId: Int): Color = PartColors[partId % PartColors.size]
+
+val RightHandColor = Color(0xFF4FC3F7) // azul
+val LeftHandColor = Color(0xFF66BB6A)  // verde
 
 private val WHITE_INDEX = intArrayOf(0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6)
 private val IS_BLACK = booleanArrayOf(false, true, false, true, false, false, true, false, true, false, true, false)
@@ -93,33 +100,49 @@ fun FallingNotes(state: PlayerState, modifier: Modifier = Modifier) {
 
         // Notas y teclas activas.
         val active = HashMap<Int, Color>()
-        val nameFontPx = if (state.showNames) w * 0.55f else 0f
         val minNamePx = 6.dp.toPx()
         val lowestVisible = pos
         val highestVisible = pos + lookahead
-        for (n in song.notes) {
+        for (i in song.notes.indices) {
+            val n = song.notes[i]
             if (n.startSec > highestVisible) break
             if (n.endSec < lowestVisible || n.partId !in selected) continue
             if (n.pitch / 12 < loOct || n.pitch / 12 > hiOct) continue
-            val color = if (state.isMuted(n)) partColor(n.partId).copy(alpha = 0.35f) else partColor(n.partId)
+            val muted = state.isMuted(n)
+            val base = if (state.isRightHand(n)) RightHandColor else LeftHandColor
+            val color = if (muted) base.copy(alpha = 0.35f) else base
             val yTop = yOf(n.endSec).coerceAtLeast(0f)
             val yBottom = yOf(n.startSec).coerceAtMost(fallH)
             val x = keyX(n.pitch)
             val kw = keyW(n.pitch)
             var h = (yBottom - yTop).coerceAtLeast(5f)
 
-            // Nombre de la nota: mismo tamaño en todas; las notas muy cortas se alargan hacia
-            // arriba lo justo para que quepa el texto (el borde inferior sigue marcando el inicio).
+            // Etiqueta: dedo (grande; algo menor en teclas negras) y/o nombre de la nota. Las notas
+            // muy cortas se alargan hacia arriba lo justo para que quepa (el borde inferior sigue
+            // marcando el inicio).
+            val finger = if (state.showFingers) state.fingerOf(i) else 0
+            val black = IS_BLACK[n.pitch % 12]
+            val fingerPx = if (finger > 0) w * (if (black) 0.62f else 0.85f) else 0f
+            val namePx = when {
+                !state.showNames -> 0f
+                finger > 0 -> fingerPx * 0.5f
+                else -> w * 0.55f
+            }
             var label: androidx.compose.ui.text.TextLayoutResult? = null
-            if (nameFontPx >= minNamePx) {
-                label = measurer.measure(
-                    noteName(n.pitch, song.keySigAt(n.startSec)),
-                    TextStyle(
-                        color = Color.Black.copy(alpha = if (state.isMuted(n)) 0.45f else 0.9f),
-                        fontSize = nameFontPx.toSp(),
-                        fontWeight = FontWeight.Bold,
-                    ),
-                )
+            if (fingerPx >= minNamePx || (finger == 0 && namePx >= minNamePx)) {
+                val ink = Color.Black.copy(alpha = if (muted) 0.45f else 0.92f)
+                val text = buildAnnotatedString {
+                    if (finger > 0) {
+                        withStyle(SpanStyle(fontSize = fingerPx.toSp(), fontWeight = FontWeight.ExtraBold)) { append("$finger") }
+                        if (namePx >= minNamePx) append("\n")
+                    }
+                    if (namePx >= minNamePx) {
+                        withStyle(SpanStyle(fontSize = namePx.toSp(), fontWeight = FontWeight.Bold)) {
+                            append(noteName(n.pitch, song.keySigAt(n.startSec)))
+                        }
+                    }
+                }
+                label = measurer.measure(text, TextStyle(color = ink, textAlign = TextAlign.Center))
                 h = maxOf(h, label.size.height + 6f)
             }
 

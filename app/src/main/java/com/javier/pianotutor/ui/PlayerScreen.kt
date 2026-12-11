@@ -164,6 +164,11 @@ private fun StageScreen(state: PlayerState, onExit: () -> Unit) {
                 label = { Text("MD", maxLines = 1) },
             )
             FilterChip(
+                selected = state.showFingers,
+                onClick = { state.showFingers = !state.showFingers },
+                label = { Text("Dedos", maxLines = 1) },
+            )
+            FilterChip(
                 selected = state.showNames,
                 onClick = { state.showNames = !state.showNames },
                 label = { Text("Notas", maxLines = 1) },
