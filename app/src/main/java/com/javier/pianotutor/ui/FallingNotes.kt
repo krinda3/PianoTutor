@@ -10,6 +10,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import com.javier.pianotutor.midi.noteName
 
 val PartColors = listOf(
     Color(0xFF4FC3F7), // azul
@@ -29,6 +35,7 @@ private val IS_BLACK = booleanArrayOf(false, true, false, true, false, false, tr
 fun FallingNotes(state: PlayerState, modifier: Modifier = Modifier) {
     val song = state.song
     val selected = state.selectedParts
+    val measurer = rememberTextMeasurer(cacheSize = 96)
 
     // Rango de teclado según las notas visibles (octavas completas, mínimo 3).
     val (loOct, hiOct) = remember(selected) {
@@ -86,6 +93,8 @@ fun FallingNotes(state: PlayerState, modifier: Modifier = Modifier) {
 
         // Notas y teclas activas.
         val active = HashMap<Int, Color>()
+        val nameFontPx = if (state.showNames) w * 0.55f else 0f
+        val minNamePx = 6.dp.toPx()
         val lowestVisible = pos
         val highestVisible = pos + lookahead
         for (n in song.notes) {
@@ -95,15 +104,37 @@ fun FallingNotes(state: PlayerState, modifier: Modifier = Modifier) {
             val color = if (state.isMuted(n)) partColor(n.partId).copy(alpha = 0.35f) else partColor(n.partId)
             val yTop = yOf(n.endSec).coerceAtLeast(0f)
             val yBottom = yOf(n.startSec).coerceAtMost(fallH)
-            val h = (yBottom - yTop).coerceAtLeast(5f)
             val x = keyX(n.pitch)
             val kw = keyW(n.pitch)
+            var h = (yBottom - yTop).coerceAtLeast(5f)
+
+            // Nombre de la nota: mismo tamaño en todas; las notas muy cortas se alargan hacia
+            // arriba lo justo para que quepa el texto (el borde inferior sigue marcando el inicio).
+            var label: androidx.compose.ui.text.TextLayoutResult? = null
+            if (nameFontPx >= minNamePx) {
+                label = measurer.measure(
+                    noteName(n.pitch, song.keySigAt(n.startSec)),
+                    TextStyle(
+                        color = Color.Black.copy(alpha = if (state.isMuted(n)) 0.45f else 0.9f),
+                        fontSize = nameFontPx.toSp(),
+                        fontWeight = FontWeight.Bold,
+                    ),
+                )
+                h = maxOf(h, label.size.height + 6f)
+            }
+
             drawRoundRect(
                 color = color,
                 topLeft = Offset(x + 1.5f, yBottom - h),
                 size = Size(kw - 3f, h - 2f),
                 cornerRadius = CornerRadius(6f, 6f),
             )
+            if (label != null) {
+                drawText(
+                    label,
+                    topLeft = Offset(x + (kw - label.size.width) / 2f, yBottom - 4f - label.size.height),
+                )
+            }
             if (n.startSec <= pos && pos < n.endSec) active[n.pitch] = color
         }
 

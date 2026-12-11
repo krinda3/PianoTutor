@@ -27,6 +27,7 @@ object MidiParser {
     private class RawNote(val tick: Long, val track: Int, val channel: Int, val pitch: Int, val on: Boolean, val vel: Int)
     private class ProgChange(val tick: Long, val track: Int, val channel: Int, val program: Int)
     private class PedalEvent(val tick: Long, val track: Int, val channel: Int, val down: Boolean)
+    private class KeySigEv(val tick: Long, val sf: Int)
     private class Tempo(val tick: Long, val usPerQuarter: Int)
     private class TimeSig(val tick: Long, val num: Int, val den: Int)
 
@@ -46,6 +47,7 @@ object MidiParser {
         val raw = ArrayList<RawNote>()
         val progs = ArrayList<ProgChange>()
         val pedals = ArrayList<PedalEvent>()
+        val keySigEvents = ArrayList<KeySigEv>()
         val tempos = ArrayList<Tempo>()
         val sigs = ArrayList<TimeSig>()
         val trackNames = HashMap<Int, String>()
@@ -59,7 +61,7 @@ object MidiParser {
             val end = (start + len).coerceAtMost(bytes.size)
             pos = end
             if (id != "MTrk") continue
-            readTrack(Cursor(bytes, start, end), trackIndex, raw, progs, pedals, tempos, sigs, trackNames)
+            readTrack(Cursor(bytes, start, end), trackIndex, raw, progs, pedals, tempos, sigs, keySigEvents, trackNames)
             trackIndex++
         }
         if (raw.isEmpty()) throw MidiParseException("El archivo no contiene notas")
@@ -200,7 +202,9 @@ object MidiParser {
         }
 
         val bpm = 60_000_000.0 / (tUs.first())
-        return Song(title, notes, parts, duration, bars, bpm, sigNum, sigDen)
+        keySigEvents.sortBy { it.tick }
+        val keySigs = keySigEvents.map { tickToSec(it.tick) to it.sf }
+        return Song(title, notes, parts, duration, bars, bpm, sigNum, sigDen, keySigs)
     }
 
     private fun readTrack(
@@ -211,6 +215,7 @@ object MidiParser {
         pedals: MutableList<PedalEvent>,
         tempos: MutableList<Tempo>,
         sigs: MutableList<TimeSig>,
+        keySigEvents: MutableList<KeySigEv>,
         names: MutableMap<Int, String>,
     ) {
         var tick = 0L
@@ -238,6 +243,9 @@ object MidiParser {
                                     (c.data[c.pos + 1].toInt() and 0xFF shl 8) or
                                     (c.data[c.pos + 2].toInt() and 0xFF)
                                 if (us > 0) tempos += Tempo(tick, us)
+                            }
+                            0x59 -> if (len >= 1) {
+                                keySigEvents += KeySigEv(tick, c.data[c.pos].toInt())
                             }
                             0x58 -> if (len >= 2) {
                                 val num = c.data[c.pos].toInt() and 0xFF

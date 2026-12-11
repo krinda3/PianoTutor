@@ -27,6 +27,9 @@ class PlayerState(val song: Song) {
     var loopEndBar by mutableIntStateOf((song.barCount - 1).coerceAtLeast(0))
         private set
 
+    /** Mostrar el nombre de la nota sobre cada nota que cae. */
+    var showNames by mutableStateOf(true)
+
     /** Segundos de canción visibles por encima del teclado. */
     var lookaheadSec by mutableFloatStateOf(4f)
 

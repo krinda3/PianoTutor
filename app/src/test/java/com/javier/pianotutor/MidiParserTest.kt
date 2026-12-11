@@ -37,3 +37,15 @@ class MidiParserTest {
         assertTrue(song.barCount >= 1)
     }
 }
+
+class NoteNamesTest {
+    @org.junit.Test
+    fun spellsByKey() {
+        org.junit.Assert.assertEquals("Bb", com.javier.pianotutor.midi.noteName(70, null))
+        org.junit.Assert.assertEquals("A#", com.javier.pianotutor.midi.noteName(70, 2))
+        org.junit.Assert.assertEquals("Bb", com.javier.pianotutor.midi.noteName(70, -2))
+        org.junit.Assert.assertEquals("E#", com.javier.pianotutor.midi.noteName(65, 6))
+        org.junit.Assert.assertEquals("Cb", com.javier.pianotutor.midi.noteName(71, -6))
+        org.junit.Assert.assertEquals("C", com.javier.pianotutor.midi.noteName(60, 0))
+    }
+}

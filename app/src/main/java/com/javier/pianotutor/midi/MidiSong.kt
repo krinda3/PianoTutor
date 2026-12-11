@@ -36,7 +36,19 @@ data class Song(
     val bpm: Double,
     val timeSigNum: Int,
     val timeSigDen: Int,
+    /** Armaduras: (segundo, alteraciones) con + = sostenidos y - = bemoles. */
+    val keySigs: List<Pair<Double, Int>> = emptyList(),
 ) {
+    /** Armadura vigente en un instante; null si el archivo no trae ninguna. */
+    fun keySigAt(sec: Double): Int? {
+        if (keySigs.isEmpty()) return null
+        var sf = keySigs.first().second
+        for ((t, v) in keySigs) {
+            if (t <= sec + 1e-6) sf = v else break
+        }
+        return sf
+    }
+
     val barCount: Int get() = barStartsSec.size - 1
 
     fun barIndexAt(sec: Double): Int {

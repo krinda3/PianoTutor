@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -140,12 +140,11 @@ private fun StageScreen(state: PlayerState, onExit: () -> Unit) {
 
     BackHandler(onBack = onExit)
 
-    Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    Column(modifier = Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
         // Barra superior con espacio propio: no tapa las notas.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.displayCutout)
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -163,6 +162,11 @@ private fun StageScreen(state: PlayerState, onExit: () -> Unit) {
                 selected = !state.muteRight,
                 onClick = { state.toggleMuteRight() },
                 label = { Text("MD", maxLines = 1) },
+            )
+            FilterChip(
+                selected = state.showNames,
+                onClick = { state.showNames = !state.showNames },
+                label = { Text("Notas", maxLines = 1) },
             )
             BarButton("−") { state.speed = stepSpeed(state.speed, -1) }
             Text(
