@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Notas cayendo -->
+    <path android:fillColor="#4FC3F7" android:pathData="M38,22h8v16h-8z" />
+    <path android:fillColor="#FFB74D" android:pathData="M62,28h8v10h-8z" />
+    <!-- Teclas blancas -->
+    <path android:fillColor="#F2F2F2" android:strokeColor="#555555" android:strokeWidth="0.8" android:pathData="M24,44h12v40h-12z" />
+    <path android:fillColor="#F2F2F2" android:strokeColor="#555555" android:strokeWidth="0.8" android:pathData="M36,44h12v40h-12z" />
+    <path android:fillColor="#F2F2F2" android:strokeColor="#555555" android:strokeWidth="0.8" android:pathData="M48,44h12v40h-12z" />
+    <path android:fillColor="#F2F2F2" android:strokeColor="#555555" android:strokeWidth="0.8" android:pathData="M60,44h12v40h-12z" />
+    <path android:fillColor="#F2F2F2" android:strokeColor="#555555" android:strokeWidth="0.8" android:pathData="M72,44h12v40h-12z" />
+    <!-- Teclas negras -->
+    <path android:fillColor="#1B1B1B" android:pathData="M32.5,44h7v24h-7z" />
+    <path android:fillColor="#1B1B1B" android:pathData="M44.5,44h7v24h-7z" />
+    <path android:fillColor="#1B1B1B" android:pathData="M68.5,44h7v24h-7z" />
+</vector>
