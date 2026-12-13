@@ -152,7 +152,7 @@ private fun StageScreen(state: PlayerState, onExit: () -> Unit) {
         ) {
             BarButton("↩ Volver", onExit)
             BarButton(if (state.playing) "⏸ Pausa" else "▶ Seguir") { state.togglePlay() }
-            BarButton("⏮ Inicio") { state.stop(); state.togglePlay() }
+            BarButton("⏮ Inicio") { state.stop() }
             FilterChip(
                 selected = !state.muteLeft,
                 onClick = { state.toggleMuteLeft() },
